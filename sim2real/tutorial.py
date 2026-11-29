@@ -2,6 +2,7 @@ import json
 import re
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from urllib.parse import urlsplit
 from uuid import uuid4
 
 from flask import abort, jsonify, request, send_from_directory
@@ -118,6 +119,16 @@ def validate_tutorial(draft, previous, stage, save_picture, action):
     for key, label in [('materials', '材料名称'), ('tools', '工具名称')]:
         result[key] = [dict(title=field(row, 'title', label, 120, required),
                             media=media(row, PICTURES, 1)) for row in rows(draft, key)]
+    for material, row in zip(result['materials'], draft['materials']):
+        address = field(row, 'purchase_url', '购买链接', 2048, False)
+        if address:
+            try:
+                link = urlsplit(address)
+                if link.scheme not in {'http', 'https'} or not link.hostname or link.username is not None:
+                    raise ValueError
+            except ValueError as exc:
+                raise ValueError('购买链接必须是有效的 HTTP 或 HTTPS 网页地址') from exc
+            material['purchase_url'] = address
     result['steps'] = [dict(title=field(row, 'title', '步骤标题', 120, required),
                             instructions=field(row, 'instructions', '操作步骤', 6000, required),
                             outcome=field(row, 'outcome', '完成结果', 3000, required),
