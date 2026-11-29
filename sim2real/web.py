@@ -16,6 +16,7 @@ from PIL import Image, ImageOps
 from .assets import write_assets
 from .profile import EXAMPLE, SOURCES, encode, key, load, number, validate
 from .tutorial import register_tutorial_routes
+from .purchases import register_purchase_routes
 
 
 WEB = Path(__file__).resolve().parents[1] / 'web'
@@ -76,7 +77,7 @@ def create_app(data_dir=None):
 
     @app.before_request
     def authenticate():
-        if request.method in {'POST', 'DELETE'} and request.headers.get('Sec-Fetch-Site') == 'cross-site':
+        if request.method in {'POST', 'PUT', 'DELETE'} and request.headers.get('Sec-Fetch-Site') == 'cross-site':
             return jsonify(error='请从工作台页面提交'), 403
         auth = request.authorization
         if token and (not auth or not hmac.compare_digest((auth.password or '').encode(), token.encode())):
@@ -158,6 +159,7 @@ def create_app(data_dir=None):
         return profiles / identifier
 
     register_tutorial_routes(app, saved_profile, save_picture)
+    register_purchase_routes(app, root / 'purchases')
 
     @app.route('/api/profiles/<identifier>/wiring', methods=['GET', 'POST'])
     def wiring_examples(identifier):
