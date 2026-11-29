@@ -12,6 +12,13 @@ export function purchaseLink(value) {
   }
 }
 
+export function validDemand(part) {
+  return part && typeof part.name === 'string' && part.name.trim() &&
+    part.name.length <= 120 && typeof part.spec === 'string' && part.spec.length <= 160 &&
+    Number.isInteger(part.quantity) && part.quantity >= 1 && part.quantity <= 999999 &&
+    typeof part.link === 'string' && part.link.length <= 500 && (!part.link || purchaseLink(part.link));
+}
+
 export function setupTutorial({$, element, api, mediaUrl, local = false}) {
   const editor = $('tutorial-editor');
   const editSelect = $('tutorial-edit-profile');
@@ -65,6 +72,32 @@ export function setupTutorial({$, element, api, mediaUrl, local = false}) {
       }),button('下移',() => {
         if (card.nextElementSibling) card.nextElementSibling.after(card);
         renumber(group);
+      }));
+    }
+    const parts = element('div','','tutorial-demand');
+    function addPart(part = {}) {
+      if (parts.children.length >= 10) return;
+      const row = element('div','','fields tutorial-card');
+      for (const [key,label,limit] of [['name','零件名称',120],['spec','规格型号（选填）',160],
+        ['quantity','所需数量',6],['link','零件购买链接（选填）',500]]) {
+        const holder = element('label',label);
+        const input = element('input');
+        input.dataset.key = key;
+        input.maxLength = limit;
+        input.value = part[key] ?? (key === 'quantity' ? '1' : '');
+        if (key === 'link') input.type = 'url';
+        if (key === 'quantity') { input.type = 'number'; input.min = 1; input.max = 999999; input.step = 1; }
+        holder.append(input);
+        row.append(holder);
+      }
+      row.append(button('移除零件',() => row.remove()));
+      parts.append(row);
+    }
+    if (group === 'materials') {
+      for (const part of row.parts || []) addPart(part);
+      card.append(parts,button('添加所需零件',() => {
+        if (parts.children.length < 10) addPart();
+        else $('tutorial-edit-status').textContent = '每项材料最多关联 10 种零件。';
       }));
     }
     header.append(button('移除',() => {
@@ -157,6 +190,11 @@ export function setupTutorial({$, element, api, mediaUrl, local = false}) {
     card.append(attachments);
     card.tutorialData = body => {
       const data = Object.fromEntries(Array.from(card.querySelectorAll('[name]'), input => [input.name,input.value]));
+      if (group === 'materials') {
+        data.parts = Array.from(parts.children, item => Object.fromEntries(
+          Array.from(item.querySelectorAll('[data-key]'), input =>
+            [input.dataset.key, input.dataset.key === 'quantity' ? Number(input.value) : input.value.trim()])));
+      }
       data.media = media.map(attachment => {
         if (typeof attachment === 'string') return attachment;
         const key = `upload_${body.uploadCount++}`;
@@ -221,6 +259,10 @@ export function setupTutorial({$, element, api, mediaUrl, local = false}) {
     const draft = Object.fromEntries(Object.keys(groups).map(key =>
       [key,Array.from(lists[key].children,row => row.tutorialData(body))]));
     for (const material of draft.materials) {
+      if (material.parts.some(part => !validDemand(part))) {
+        status.textContent = '请检查所需零件的名称、整数数量和购买链接。';
+        return;
+      }
       material.purchase_url = material.purchase_url.trim();
       if (material.purchase_url && !purchaseLink(material.purchase_url)) {
         status.textContent = '购买链接必须是有效的 HTTP 或 HTTPS 网页地址。';
@@ -264,6 +306,22 @@ export function setupTutorial({$, element, api, mediaUrl, local = false}) {
             caption.append(' · ',link);
           }
           card.append(caption);
+          if (key === 'materials' && item.parts?.length) {
+            const list = element('ul');
+            for (const part of item.parts) {
+              const line = element('li',`${part.name}${part.spec ? ' · ' + part.spec : ''} × ${part.quantity}`);
+              const address = purchaseLink(part.link);
+              if (address) {
+                const link = element('a','购买链接');
+                link.href = address;
+                link.target = '_blank';
+                link.rel = 'noopener noreferrer';
+                line.append(' · ',link);
+              }
+              list.append(line);
+            }
+            card.append(list);
+          }
           grid.append(card);
         }
         content.append(element('h4',groups[key]),grid);

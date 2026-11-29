@@ -120,22 +120,33 @@
         </div>
       </div>
     </section>
-    <section id="purchases" role="tabpanel" aria-labelledby="tab-purchases" class="layout" hidden>
-      <form id="purchase-form" class="panel">
-        <h2 id="purchase-title">登记零件</h2>
+    <section id="purchases" role="tabpanel" aria-labelledby="tab-purchases" hidden>
+      <div class="panel">
+        <div class="heading"><h2>零件采购台账</h2><button id="new-purchase-model" type="button" class="secondary">添加机型</button></div>
+        <label class="secondary button">导入采购需求<input id="purchase-import" type="file" accept=".json,application/json" class="visually-hidden"></label>
         <div class="fields">
-          <label>零件名称<input name="part" maxlength="120" required placeholder="例如：电机、桨叶或分电板"></label>
-          <label>采购状态<select name="status"><option value="planned">待购买</option><option value="purchased">已购买</option></select></label>
-          <label>购买渠道<input name="vendor" maxlength="500" placeholder="平台、店铺、供应商或商品链接"></label>
-          <label>金额（人民币元）<input name="price" type="number" min="0" max="9999999999.99" step="0.01" placeholder="预算或实际支付总额"></label>
-          <label class="wide">备注<textarea name="notes" maxlength="500" rows="3" placeholder="型号、数量、订单号等"></textarea></label>
+          <label>机型<select id="purchase-model"></select></label>
+          <label>查询零件<input id="purchase-search" type="search" placeholder="输入零件名称或规格"></label>
         </div>
-        <div class="footer">
-          <button id="purchase-cancel" type="button" class="secondary" hidden>取消编辑</button>
-          <button>保存采购记录</button>
+        <div class="footer" id="purchase-model-actions" hidden>
+          <button id="edit-purchase-model" type="button" class="secondary">修改机型</button>
+          <button id="delete-purchase-model" type="button" class="secondary">删除机型</button>
+          <button id="new-purchase-part" type="button">添加零件</button>
         </div>
-      </form>
-      <aside class="panel records"><h2>采购记录</h2><div id="purchase-list" aria-live="polite"></div></aside>
+        <p class="field-note" id="purchase-summary" role="status"></p>
+        <div id="purchase-list"></div>
+      </div>
+      <dialog id="purchase-dialog" aria-labelledby="purchase-title" class="purchase-dialog">
+        <form id="purchase-form">
+          <h2 id="purchase-title"></h2>
+          <div class="fields" id="purchase-fields"></div>
+          <p id="purchase-error" class="field-note" role="alert"></p>
+          <div class="footer">
+            <button id="purchase-cancel" type="button" class="secondary">取消</button>
+            <button>保存</button>
+          </div>
+        </form>
+      </dialog>
     </section>
   </main>
 </body>

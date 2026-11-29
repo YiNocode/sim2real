@@ -1,4 +1,4 @@
-import { purchaseLink, setupTutorial } from './tutorial.js';
+import { purchaseLink, setupTutorial, validDemand } from './tutorial.js';
 
 const $ = id => document.getElementById(id);
 const element = (tag, content, className) => {
@@ -47,6 +47,10 @@ function validate(draft, assets, complete = false) {
       if (!Array.isArray(row.media) || row.media.length > (key === 'steps' ? 8 : 1)) throw new Error('附件数量超限。');
       if (key === 'materials' && row.purchase_url !== undefined && row.purchase_url !== '' && !purchaseLink(row.purchase_url)) {
         throw new Error('购买链接必须是有效的 HTTP 或 HTTPS 网页地址。');
+      }
+      if (key === 'materials' && row.parts !== undefined &&
+          (!Array.isArray(row.parts) || row.parts.length > 10 || !row.parts.every(validDemand))) {
+        throw new Error('材料的零件需求格式无效。');
       }
       if (complete && key === 'materials' && !row.media.length) throw new Error('请为每项材料添加对应图片。');
       for (const name of row.media) {
@@ -103,6 +107,21 @@ const tutorial = setupTutorial({$,element,api,local:true,mediaUrl:(_,name) => {
   if (!urls.has(name)) urls.set(name,URL.createObjectURL(state.assets.get(name)));
   return urls.get(name);
 }});
+$('export-purchases').onclick = () => {
+  const items = state?.draft.materials.flatMap(material => (material.parts || []).map(part =>
+    ({...part,material:material.title}))) || [];
+  if (!items.length) { status.textContent = '请先添加所需零件并保存草稿。'; return; }
+  if (items.some(item => !item.material.trim())) { status.textContent = '请补齐采购需求对应的材料名称。'; return; }
+  const file = new Blob([JSON.stringify({format:'sim2real-purchase-demand-v1',model:state.model,items},null,2)],
+    {type:'application/json'});
+  const source = URL.createObjectURL(file);
+  const link = element('a');
+  link.href = source;
+  link.download = 'sim2real-purchase-demand.json';
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(source),30000);
+  status.textContent = `已导出 ${items.length} 项零件需求，可导入服务器采购台账。`;
+};
 tutorial.setProfiles(['local']);
 for (const id of ['tutorial-edit-profile','tutorial-view-profile']) $(id).value = 'local';
 function loadEditor() {

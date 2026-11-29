@@ -7,6 +7,8 @@ from uuid import uuid4
 
 from flask import abort, jsonify, request, send_from_directory
 
+from .purchases import validate_demand
+
 
 PICTURES = {'.jpg': 'image/jpeg', '.png': 'image/png'}
 MEDIA = {**PICTURES, '.mp4': 'video/mp4', '.webm': 'video/webm'}
@@ -120,6 +122,11 @@ def validate_tutorial(draft, previous, stage, save_picture, action):
         result[key] = [dict(title=field(row, 'title', label, 120, required),
                             media=media(row, PICTURES, 1)) for row in rows(draft, key)]
     for material, row in zip(result['materials'], draft['materials']):
+        parts = row.get('parts', [])
+        if not isinstance(parts, list) or len(parts) > 10:
+            raise ValueError('每项材料最多关联 10 种零件')
+        if parts:
+            material['parts'] = [validate_demand(part) for part in parts]
         address = field(row, 'purchase_url', '购买链接', 2048, False)
         if address:
             try:

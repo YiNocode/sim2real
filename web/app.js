@@ -1,3 +1,4 @@
+import { setupPurchases } from './purchases.js';
 import { setupTutorial } from './tutorial.js';
 
 const $ = id => document.getElementById(id);
@@ -272,66 +273,7 @@ async function refreshFlights() {
   if (!records.length) list.append(element('p','暂无飞行日志。','empty'));
 }
 
-const purchaseForm = $('purchase-form');
-let editingPurchase = '';
-
-function resetPurchaseForm() {
-  editingPurchase = '';
-  purchaseForm.reset();
-  $('purchase-title').textContent = '登记零件';
-  $('purchase-cancel').hidden = true;
-}
-
-$('purchase-cancel').addEventListener('click',resetPurchaseForm);
-
-async function refreshPurchases() {
-  const records = await api('purchases');
-  const list = $('purchase-list');
-  list.replaceChildren();
-  if (!records.length) list.append(element('p','暂无采购记录。','empty'));
-  for (const record of records) {
-    const card = element('article','','record');
-    const purchased = record.status === 'purchased';
-    const status = purchased ? '已购买' : '待购买';
-    const amount = record.price ? `${purchased ? '实付' : '预算'} ¥${record.price}` : '预算待补充';
-    const detail = element('small',`${status} · ${amount}`);
-    const edit = element('button','编辑','secondary');
-    edit.type = 'button';
-    edit.addEventListener('click',() => {
-      editingPurchase = record.id;
-      for (const name of ['part','status','vendor','price','notes']) {
-        purchaseForm.elements[name].value = record[name];
-      }
-      $('purchase-title').textContent = '编辑采购记录';
-      $('purchase-cancel').hidden = false;
-      purchaseForm.elements.part.focus();
-    });
-    card.append(element('h3',record.part),detail,element('small',record.vendor || '渠道待补充'));
-    if (record.notes) card.append(element('p',record.notes,'field-note'));
-    card.append(edit);
-    list.append(card);
-  }
-}
-
-purchaseForm.addEventListener('submit',async event => {
-  event.preventDefault();
-  const button = event.submitter;
-  const data = Object.fromEntries(new FormData(purchaseForm));
-  button.disabled = true;
-  try {
-    const endpoint = editingPurchase ? `/api/purchases/${editingPurchase}` : '/api/purchases';
-    const response = await fetch(endpoint,{method:editingPurchase ? 'PUT' : 'POST',
-      headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});
-    if (!response.ok) {
-      const error = await response.json().catch(() => ({}));
-      throw new Error(error.error || '保存采购记录失败。');
-    }
-    resetPurchaseForm();
-    notice('采购记录已保存。');
-    await refreshPurchases();
-  } catch (error) { notice(error.message,true); }
-  finally { button.disabled = false; }
-});
+const purchases = setupPurchases({$, element, notice});
 
 const tabs = ['aircraft','flights','workshop','tutorial-edit','tutorial-view','purchases'];
 for (const tab of tabs) $('tab-'+tab).addEventListener('click',() => {
@@ -342,7 +284,7 @@ for (const tab of tabs) $('tab-'+tab).addEventListener('click',() => {
   $('notice').hidden = true;
   if (tab === 'tutorial-view') tutorial.refreshPlayer();
   else tutorial.pause();
-  if (tab === 'purchases') refreshPurchases().catch(error => notice(error.message,true));
+  if (tab === 'purchases') purchases.refresh().catch(error => notice(error.message,true));
 });
 
 const workshopProfile = $('workshop-profile');

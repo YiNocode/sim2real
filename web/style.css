@@ -535,3 +535,24 @@ summary {
   from { opacity:0; transform:translateY(5px); }
   to { opacity:1; transform:translateY(0); }
 }
+.purchase-dialog {
+  width:min(580px,calc(100% - 32px));
+  max-height:90vh;
+  overflow:auto;
+  padding:24px;
+  border:1px solid #c3d3ce;
+  border-radius:12px;
+}
+
+.purchase-dialog::backdrop {
+  background:#132b2680;
+}
+
+.purchase-part .inline {
+  flex-wrap:wrap;
+  margin-top:12px;
+}
+
+.purchase-part .record button + button {
+  margin-left:8px;
+}
