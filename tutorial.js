@@ -2,6 +2,16 @@ const groups = {materials:'制作材料', tools:'所需工具', steps:'装配步
 const imageTypes = '.jpg,.jpeg,.png';
 const videoTypes = '.mp4,.webm';
 
+export function purchaseLink(value) {
+  if (typeof value !== 'string' || value.length > 2048 || !/^https?:\/\//i.test(value)) return '';
+  try {
+    const link = new URL(value);
+    return link.hostname && !link.username && !link.password ? link.href : '';
+  } catch {
+    return '';
+  }
+}
+
 export function setupTutorial({$, element, api, mediaUrl, local = false}) {
   const editor = $('tutorial-editor');
   const editSelect = $('tutorial-edit-profile');
@@ -74,6 +84,12 @@ export function setupTutorial({$, element, api, mediaUrl, local = false}) {
       card.append(holder);
     }
     field('title',step ? '步骤标题' : group === 'materials' ? '材料名称' : '工具名称',120);
+    if (group === 'materials') {
+      field('purchase_url','购买链接（选填）',2048);
+      const input = card.querySelector('[name=purchase_url]');
+      input.type = 'url';
+      input.placeholder = 'https://';
+    }
     if (step) {
       field('instructions','详细操作步骤',6000,true);
       field('outcome','完成后的结果或检查标准',3000,true);
@@ -204,6 +220,13 @@ export function setupTutorial({$, element, api, mediaUrl, local = false}) {
     const body = {form:new FormData(),uploadCount:0};
     const draft = Object.fromEntries(Object.keys(groups).map(key =>
       [key,Array.from(lists[key].children,row => row.tutorialData(body))]));
+    for (const material of draft.materials) {
+      material.purchase_url = material.purchase_url.trim();
+      if (material.purchase_url && !purchaseLink(material.purchase_url)) {
+        status.textContent = '购买链接必须是有效的 HTTP 或 HTTPS 网页地址。';
+        return;
+      }
+    }
     body.form.append('action',action);
     body.form.append('tutorial',new Blob([JSON.stringify(draft)],{type:'application/json'}),'tutorial.json');
     const controls = Array.from(editor.elements).filter(control => !control.disabled);
@@ -231,7 +254,16 @@ export function setupTutorial({$, element, api, mediaUrl, local = false}) {
         for (const item of published[key]) {
           const card = element('figure','','tutorial-card');
           for (const file of item.media) card.append(mediaNode(file,url(id,file),item.title));
-          card.append(element('figcaption',item.title));
+          const caption = element('figcaption',item.title);
+          const address = key === 'materials' && purchaseLink(item.purchase_url);
+          if (address) {
+            const link = element('a','购买链接');
+            link.href = address;
+            link.target = '_blank';
+            link.rel = 'noopener noreferrer';
+            caption.append(' · ',link);
+          }
+          card.append(caption);
           grid.append(card);
         }
         content.append(element('h4',groups[key]),grid);

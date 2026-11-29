@@ -1,4 +1,4 @@
-import { setupTutorial } from './tutorial.js';
+import { purchaseLink, setupTutorial } from './tutorial.js';
 
 const $ = id => document.getElementById(id);
 const element = (tag, content, className) => {
@@ -45,6 +45,9 @@ function validate(draft, assets, complete = false) {
         }
       }
       if (!Array.isArray(row.media) || row.media.length > (key === 'steps' ? 8 : 1)) throw new Error('附件数量超限。');
+      if (key === 'materials' && row.purchase_url !== undefined && row.purchase_url !== '' && !purchaseLink(row.purchase_url)) {
+        throw new Error('购买链接必须是有效的 HTTP 或 HTTPS 网页地址。');
+      }
       if (complete && key === 'materials' && !row.media.length) throw new Error('请为每项材料添加对应图片。');
       for (const name of row.media) {
         const asset = assets.get(name);
